@@ -15,14 +15,14 @@ Aplicativo em JavaScript/JSX com React Native e Expo para acesso ao Banco de Que
 2. Copie `.env.example` para `.env` e configure `EXPO_PUBLIC_API_URL` com a URL HTTPS base da API publicada (sem `/api`):
 
    ```env
-   EXPO_PUBLIC_API_URL=https://<dominio-publicado-do-backend>
+   EXPO_PUBLIC_API_URL=https://portugues-back.vercel.app
    ```
 
    Não use o host do PostgreSQL/Supabase (`DB_HOST`) nem o domínio do site web se ele não servir a API. O aplicativo acrescenta `/api` aos caminhos de autenticação e questões.
 
 3. Inicie o Expo com `npx expo start` e abra no Expo Go ou em um emulador.
 
-Não há URL de API padrão: o endereço de produção conhecido serve a aplicação web, não as rotas Express. Configure uma implantação Vercel do diretório `BackEnd` e use o domínio atribuído a essa implantação.
+O domínio `https://portugues-back.vercel.app` foi verificado e responde às rotas do backend Express. Use essa URL como base da API, sem acrescentar `/api`.
 
 ## API utilizada
 

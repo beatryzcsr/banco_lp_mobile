@@ -4,10 +4,11 @@ import { getSession } from './session-storage';
 // URL principal do backend publicado na Vercel
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL
   ?.trim()
-  .replace(/\/+$/, '');
+  .replace(/\/+$/, '')
+  .replace(/\/api$/i, '');
 
 export const API_BASE_URL =
-  configuredApiUrl || 'https://banco-de-portugues.vercel.app';
+  configuredApiUrl || 'https://portugues-back.vercel.app';
 
 const REQUEST_TIMEOUT_MS = 15000;
 
@@ -37,17 +38,15 @@ function readMessage(value) {
 
 // Monta a URL da API SEM acrescentar /api automaticamente
 function getApiUrl(path) {
-  if (!API_BASE_URL) {
-    throw new Error(
-      'Configure EXPO_PUBLIC_API_URL com a URL HTTPS publicada da API.'
-    );
-  }
-
   const normalizedPath = path.startsWith('/')
     ? path
     : `/${path}`;
 
-  return `${API_BASE_URL}${normalizedPath}`;
+  const apiPath = normalizedPath.startsWith('/api/')
+    ? normalizedPath
+    : `/api${normalizedPath}`;
+
+  return `${API_BASE_URL}${apiPath}`;
 }
 
 // Trata os erros HTTP

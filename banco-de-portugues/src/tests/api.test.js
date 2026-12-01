@@ -101,7 +101,7 @@ describe('Testes da API - Banco de Português', () => {
     });
 
     await expect(requisicao('/api/auth/login', { auth: false })).rejects.toThrow(
-      'Rota da API não encontrada (HTTP 404).',
+      'Rota não encontrada. Verifique o endereço da API.',
     );
   });
 
@@ -113,7 +113,7 @@ describe('Testes da API - Banco de Português', () => {
     });
 
     await expect(requisicao('/api/auth/login', { auth: false })).rejects.toThrow(
-      'A API recusou a autenticação (HTTP 401).',
+      'E-mail ou senha incorretos ou autenticação recusada.',
     );
 
     global.fetch.mockResolvedValue({
@@ -123,7 +123,7 @@ describe('Testes da API - Banco de Português', () => {
     });
 
     await expect(requisicao('/api/auth/login', { auth: false })).rejects.toThrow(
-      'Erro interno da API (HTTP 500).',
+      'Erro interno do servidor (HTTP 500).',
     );
   });
 
