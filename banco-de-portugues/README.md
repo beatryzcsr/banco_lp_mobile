@@ -1,6 +1,6 @@
 # Banco de Português — Mobile
 
-Aplicativo em React Native com Expo para acesso ao Banco de Questões de Língua Portuguesa.
+Aplicativo em JavaScript/JSX com React Native e Expo para acesso ao Banco de Questões de Língua Portuguesa.
 
 ## Funcionalidades
 
@@ -12,15 +12,17 @@ Aplicativo em React Native com Expo para acesso ao Banco de Questões de Língua
 ## Executar
 
 1. Instale as dependências com `npm install`.
-2. Copie `.env.example` para `.env` e configure `EXPO_PUBLIC_API_URL` com a URL base do backend (sem `/api`), por exemplo:
+2. Copie `.env.example` para `.env` e configure `EXPO_PUBLIC_API_URL` com a URL HTTPS base da API publicada (sem `/api`):
 
    ```env
-   EXPO_PUBLIC_API_URL=https://seu-backend.example.com
+   EXPO_PUBLIC_API_URL=https://<dominio-publicado-do-backend>
    ```
+
+   Não use o host do PostgreSQL/Supabase (`DB_HOST`) nem o domínio do site web se ele não servir a API. O aplicativo acrescenta `/api` aos caminhos de autenticação e questões.
 
 3. Inicie o Expo com `npx expo start` e abra no Expo Go ou em um emulador.
 
-O endereço publicado informado para o site é usado como padrão quando `EXPO_PUBLIC_API_URL` não está definida. No momento da migração, as rotas `/api/auth/login` e `/api/questoes` nesse domínio respondiam com 404; configure a URL de um backend que esteja servindo essas rotas para autenticar e carregar questões.
+Não há URL de API padrão: o endereço de produção conhecido serve a aplicação web, não as rotas Express. Configure uma implantação Vercel do diretório `BackEnd` e use o domínio atribuído a essa implantação.
 
 ## API utilizada
 
