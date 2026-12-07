@@ -1,87 +1,129 @@
-import { login, logout, obterToken } from '../lib/auth';
+import React from "react";
+import TestRenderer, { act } from "react-test-renderer";
+import { AuthProvider, useAuth } from "../src/context/AuthContext";
+import { ApiError, request } from "../src/services/api";
+import * as SessionStorage from "../src/services/sessionStorage";
 
-import { requisicao } from '../lib/api';
-import { clearSession, getSession, saveSession } from '../lib/session-storage';
+jest.mock("../src/services/api", () => {
+  class ApiError extends Error {
+    constructor(message, status) {
+      super(message);
+      this.status = status;
+    }
+  }
 
-jest.mock('../lib/api', () => ({
-  requisicao: jest.fn(),
+  return {
+    ApiError,
+    messageOf: (error) =>
+      error instanceof Error ? error.message : "Ocorreu um erro.",
+    request: jest.fn(),
+  };
+});
+
+jest.mock("../src/services/sessionStorage", () => ({
+  deleteItemAsync: jest.fn(),
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
 }));
 
-jest.mock('../lib/session-storage', () => ({
-  clearSession: jest.fn(),
-  getSession: jest.fn(),
-  saveSession: jest.fn(),
-}));
+let auth;
+let renderer;
 
-describe('Testes de autenticação', () => {
+function AuthConsumer() {
+  auth = useAuth();
+  return null;
+}
+
+async function renderAuthProvider() {
+  await act(async () => {
+    renderer = TestRenderer.create(
+      React.createElement(
+        AuthProvider,
+        null,
+        React.createElement(AuthConsumer),
+      ),
+    );
+  });
+}
+
+describe("AuthContext", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
+    auth = null;
+    renderer = null;
+    SessionStorage.getItemAsync.mockResolvedValue(null);
+    SessionStorage.setItemAsync.mockResolvedValue(undefined);
+    SessionStorage.deleteItemAsync.mockResolvedValue(undefined);
+    request.mockResolvedValue({});
   });
 
-  test('Deve realizar login corretamente', async () => {
-    requisicao.mockResolvedValue({
-      token: 'token_123',
-      usuario: {
-        email: 'teste@email.com',
-      },
-    });
-
-    const resultado = await login('teste@email.com', '123456');
-
-    expect(resultado.token).toBe('token_123');
-    expect(saveSession).toHaveBeenCalledWith('token_123');
+  afterEach(async () => {
+    if (renderer) {
+      await act(async () => renderer.unmount());
+    }
   });
 
-  test('Deve enviar email e senha para a API', async () => {
-    requisicao.mockResolvedValue({
-      token: 'token_123',
+  test("logs in with a trimmed email and saves the returned token", async () => {
+    request.mockResolvedValue({ token: "token-123" });
+    await renderAuthProvider();
+
+    await act(async () => {
+      await auth.login("  teste@email.com  ", "senha");
     });
 
-    await login('teste@email.com', '123456');
-
-    expect(requisicao).toHaveBeenCalledWith(
-      '/api/auth/login',
-      expect.objectContaining({
-        method: 'POST',
-        auth: false,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: 'teste@email.com',
-          password: '123456',
-        }),
-      }),
+    expect(request).toHaveBeenCalledWith("/api/auth/login", {
+      method: "POST",
+      body: { email: "teste@email.com", password: "senha" },
+    });
+    expect(SessionStorage.setItemAsync).toHaveBeenCalledWith(
+      "hub.jwt",
+      "token-123",
     );
+    expect(auth.token).toBe("token-123");
   });
 
-  test('Deve apresentar erro quando não existir token', async () => {
-    requisicao.mockResolvedValue({
-      usuario: {
-        email: 'teste@email.com',
-      },
+  test("rejects login when the API does not return a token", async () => {
+    request.mockResolvedValue({ usuario: { email: "teste@email.com" } });
+    await renderAuthProvider();
+
+    await expect(auth.login("teste@email.com", "senha")).rejects.toThrow(
+      "A API não retornou um token de acesso.",
+    );
+    expect(SessionStorage.setItemAsync).not.toHaveBeenCalled();
+  });
+
+  test("restores a saved session after validating its token", async () => {
+    SessionStorage.getItemAsync.mockResolvedValue("token-salvo");
+    request.mockResolvedValue({ usuario: { email: "teste@email.com" } });
+
+    await renderAuthProvider();
+
+    expect(request).toHaveBeenCalledWith("/api/auth/sessao", {
+      token: "token-salvo",
+    });
+    expect(auth.token).toBe("token-salvo");
+    expect(auth.loading).toBe(false);
+  });
+
+  test("deletes an expired saved session after a 401 response", async () => {
+    SessionStorage.getItemAsync.mockResolvedValue("token-expirado");
+    request.mockRejectedValue(new ApiError("Sessão expirada", 401));
+
+    await renderAuthProvider();
+
+    expect(SessionStorage.deleteItemAsync).toHaveBeenCalledWith("hub.jwt");
+    expect(auth.token).toBe(null);
+    expect(auth.loading).toBe(false);
+  });
+
+  test("logs out and deletes the saved token", async () => {
+    await renderAuthProvider();
+
+    await act(async () => {
+      await auth.logout();
     });
 
-    await expect(login('teste@email.com', '123456')).rejects.toThrow(
-      'Token não encontrado na resposta.',
-    );
-  });
-
-  test('Deve recuperar o token armazenado', async () => {
-    getSession.mockResolvedValue('token_123');
-
-    const token = await obterToken();
-
-    expect(token).toBe('token_123');
-  });
-
-  test('Deve realizar logout', async () => {
-    await logout();
-
-    expect(clearSession).toHaveBeenCalled();
-  });
-
-  test('Deve identificar falha no login', async () => {
-    requisicao.mockRejectedValue(new Error('Credenciais inválidas'));
-
-    await expect(login('teste@email.com', 'senha_errada')).rejects.toThrow('Credenciais inválidas');
+    expect(SessionStorage.deleteItemAsync).toHaveBeenCalledWith("hub.jwt");
+    expect(auth.token).toBe(null);
   });
 });
