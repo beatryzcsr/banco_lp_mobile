@@ -22,7 +22,10 @@ export function AuthProvider({ children }) {
             await request("/api/auth/sessao", { token: saved });
             setToken(saved);
           } catch (err) {
-            if (err instanceof ApiError && err.status === 401) {
+            if (
+              err instanceof ApiError &&
+              (err.status === 401 || err.status === 404)
+            ) {
               await SessionStorage.deleteItemAsync(TOKEN_KEY);
               setToken(null);
             } else throw err;
@@ -66,10 +69,11 @@ export function AuthProvider({ children }) {
       method: "POST",
       body: { email: email.trim(), password },
     });
-    if (!data.token || typeof data.token !== "string")
+    const accessToken = data?.token || data?.access_token || data?.accessToken;
+    if (!accessToken || typeof accessToken !== "string")
       throw new Error("A API não retornou um token de acesso.");
-    await SessionStorage.setItemAsync(TOKEN_KEY, data.token);
-    setToken(data.token);
+    await SessionStorage.setItemAsync(TOKEN_KEY, accessToken);
+    setToken(accessToken);
   }
   return (
     <AuthContext.Provider
