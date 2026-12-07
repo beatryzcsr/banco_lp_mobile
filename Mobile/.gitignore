@@ -1,0 +1,63 @@
+# Dependências
+node_modules/
+
+# Variáveis locais; só os modelos sem valores reais entram no Git.
+.env*
+.envrc
+!.env.example
+.private/
+secrets/
+credentials/
+*credentials*.json
+.git-credentials
+.netrc
+.npmrc
+
+# Chaves, certificados privados e contas de serviço
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+id_rsa
+id_ed25519
+*service-account*.json
+
+# Cargas privadas de usuários e cópias de banco
+*.sql
+*.local.sql
+*.private.sql
+*.dump
+*.backup
+*.sql.gz
+
+# Ferramentas e arquivos gerados
+.expo/
+.vercel/
+dist/
+coverage/
+*.tsbuildinfo
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+.metro-health-check*
+Mobile/ios/
+Mobile/android/
+npm-debug.log*
+yarn-debug.*
+yarn-error.*
+
+# Arquivos de banco SQLite
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# Sistema Operacional
+.DS_Store
+Thumbs.db
