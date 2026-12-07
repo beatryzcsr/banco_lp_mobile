@@ -1,6 +1,15 @@
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || "")
+import { Platform } from "react-native";
+
+const configuredUrl = (
+  process.env.EXPO_PUBLIC_API_URL || "https://portugues-back.vercel.app"
+)
   .trim()
   .replace(/\/+$/, "");
+const useLocalWebProxy = __DEV__ && Platform.OS === "web";
+export const API_URL = useLocalWebProxy
+  ? ""
+  : configuredUrl.replace(/\/api$/i, "");
+export const API_BASE_URL = API_URL;
 export class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -8,7 +17,7 @@ export class ApiError extends Error {
   }
 }
 export async function request(path, options = {}) {
-  if (!API_URL) {
+  if (!API_URL && !useLocalWebProxy) {
     throw new Error(
       "O endereço do serviço não foi configurado para este aplicativo.",
     );
@@ -29,17 +38,42 @@ export async function request(path, options = {}) {
       },
       ...(options.body ? { body: JSON.stringify(options.body) } : {}),
     });
-    const data = await response.json().catch(() => null);
+    let parsed = null;
+    if (typeof response.text === "function") {
+      const data = await response.text().catch(() => "");
+      if (data) {
+        try {
+          parsed = JSON.parse(data);
+        } catch {
+          parsed = null;
+        }
+      }
+    } else if (typeof response.json === "function") {
+      try {
+        parsed = await response.json();
+      } catch {
+        parsed = null;
+      }
+    }
     if (!response.ok)
       throw new ApiError(
-        data?.mensagem || "Não foi possível concluir a solicitação.",
+        parsed?.mensagem ||
+          parsed?.message ||
+          parsed?.error ||
+          (response.status === 401
+            ? "E-mail ou senha incorretos ou autenticação recusada."
+            : response.status === 404
+              ? "Rota não encontrada. Verifique o endereço da API."
+              : response.status >= 500
+                ? `Erro interno do servidor (HTTP ${response.status}).`
+                : "Não foi possível concluir a solicitação."),
         response.status,
       );
-    if (data === null)
+    if (parsed === null)
       throw new Error(
         "O servidor enviou uma resposta inesperada. Tente novamente.",
       );
-    return data;
+    return parsed;
   } catch (error) {
     if (options.signal?.aborted) throw error;
     if (error instanceof ApiError) throw error;
