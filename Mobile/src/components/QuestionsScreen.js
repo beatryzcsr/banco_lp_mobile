@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useAuth } from "../context/AuthContext";
 import { messageOf, request } from "../services/api";
+import { getQuestionFilterOptions } from "../services/questionFilters";
 import { colors, ui } from "../theme";
 import { FilterSelect } from "./FilterSelect";
 import { QuestionCard } from "./QuestionCard";
@@ -23,7 +24,6 @@ export function QuestionsScreen({ area }) {
   const [options, setOptions] = useState(emptyOptions);
   const [result, setResult] = useState({ key: "", questions: [], error: "" });
   const [answers, setAnswers] = useState({});
-  const [filterError, setFilterError] = useState("");
   const [reload, setReload] = useState(0);
   const { width } = useWindowDimensions();
   const stacked = width <= 700;
@@ -36,33 +36,7 @@ export function QuestionsScreen({ area }) {
   const loading = result.key !== requestKey;
   const questions = loading ? [] : result.questions;
   const error = loading ? "" : result.error;
-  useEffect(() => {
-    if (!token) return;
-    const controller = new AbortController();
-    request(`/api/questoes/filtros?nomea=${encodeURIComponent(area)}`, {
-      token,
-      signal: controller.signal,
-    })
-      .then((data) => {
-        if (
-          !Array.isArray(data.temas) ||
-          !Array.isArray(data.bancas) ||
-          !Array.isArray(data.dificuldades)
-        )
-          throw new Error("Não foi possível carregar as opções de filtro.");
-        if (!controller.signal.aborted) {
-          setOptions(data);
-          setFilterError("");
-        }
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setFilterError(messageOf(err));
-          handleError(err);
-        }
-      });
-    return () => controller.abort();
-  }, [area, token, reload, handleError]);
+  const hasFilters = Object.values(filters).some(Boolean);
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
@@ -73,8 +47,10 @@ export function QuestionsScreen({ area }) {
       .then((data) => {
         if (!Array.isArray(data))
           throw new Error("A API não retornou uma lista de questões.");
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
+          if (!hasFilters) setOptions(getQuestionFilterOptions(data, area));
           setResult({ key: requestKey, questions: data, error: "" });
+        }
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -83,7 +59,7 @@ export function QuestionsScreen({ area }) {
         }
       });
     return () => controller.abort();
-  }, [queryString, requestKey, token, handleError]);
+  }, [area, hasFilters, queryString, requestKey, token, handleError]);
   function change(key, value) {
     setFilters((previous) => ({ ...previous, [key]: value }));
   }
@@ -138,20 +114,6 @@ export function QuestionsScreen({ area }) {
             onChange={(value) => change("nomed", value)}
           />
         </View>
-        {filterError ? (
-          <View style={styles.notice}>
-            <Text style={ui.error} accessibilityRole="alert">
-              {filterError}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              style={ui.secondary}
-              onPress={() => setReload((value) => value + 1)}
-            >
-              <Text style={ui.secondaryText}>Recarregar filtros</Text>
-            </Pressable>
-          </View>
-        ) : null}
       </View>
       <View style={{ gap: 12 }}>
         {questions.map((item) => (
